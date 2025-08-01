@@ -1,0 +1,48 @@
+USE DetailedTradeMatrix;
+
+SELECT
+    t1.`Reporter Countries`,
+    t1.`Partner Countries`,
+    t1.Ex2023,
+    t2.Im2023,
+    (t1.Ex2023 - t2.Im2023) as delta
+FROM
+    (SELECT
+        `Reporter Countries`,
+        `Partner Countries`,
+        `Element`,
+        SUM(Y2023) AS 'Ex2023'
+    FROM
+        Trade_DetailedTradeMatrix_E_All_Data
+    WHERE
+        `Reporter Countries` = 'Japan'
+        AND `Element` = 'Export value'
+        AND Y2023 IS NOT NULL
+    GROUP BY
+        `Partner Countries`,
+        `Element`,
+        `Reporter Countries`  -- 确保所有非聚合列都在 GROUP BY 中
+    ORDER BY
+        SUM(Y2023) DESC) as t1,
+    (SELECT
+        `Reporter Countries`,
+        `Partner Countries`,
+        `Element`,
+        SUM(Y2023) AS 'Im2023'
+    FROM
+        Trade_DetailedTradeMatrix_E_All_Data
+    WHERE
+        `Reporter Countries` = 'Japan'
+        AND `Element` = 'Import value'
+        AND Y2023 IS NOT NULL
+    GROUP BY
+        `Partner Countries`,
+        `Element`,
+        `Reporter Countries`
+    ORDER BY
+        SUM(Y2023) DESC) as t2
+WHERE
+    t1.`Partner Countries` = t2.`Partner Countries`
+ORDER BY
+    delta
+DESC
